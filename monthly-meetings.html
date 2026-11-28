@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" href="images/logo-header.png?v=20261117c" type="image/png">
     <link rel="apple-touch-icon" href="images/logo-header.png?v=20261117c">
-    <link rel="stylesheet" href="css/styles.css?v=20261117c">
+    <link rel="stylesheet" href="css/styles.css?v=20261128a">
 </head>
 <body>
 
@@ -65,6 +65,11 @@
                 to the group, define next steps, allocate responsibilities and report on progress.
             </p>
 
+            <aside class="meeting-canceled-notice" role="status">
+                <p class="meeting-canceled-kicker">CANCELED</p>
+                <p>The December Whidbey Island Horse Council meeting is <strong>CANCELED</strong>. There is just too much happening this time of year. Vacations, holidays, Christmas shopping, family/work holiday parties and more have crowded our calendars so much that I think we need a break. So… the next meeting of the WIHC will be January 6, 2027 at the Race Road FireStation at 6:30. Agenda and Zoom info coming soon.</p>
+            </aside>
+
             <!-- Next Meeting Box -->
             <div id="next-meeting" class="next-meeting-box">
                 <h2 id="next-heading">📅 Next Monthly Meeting</h2>
@@ -72,8 +77,11 @@
                 <div id="next-date" class="date"></div>
                 <div id="next-time-location" class="time-location"></div>
                 
-                <!-- Enhanced Zoom Section -->
+                <!-- Zoom / agenda: hidden when those details have not been posted yet -->
                 <div class="zoom-meeting-info" style="background:#f8f9fa; padding:15px; border-radius:8px; border:1px solid #ddd; margin:20px 0;">
+                    <p id="meeting-coming-soon" class="meeting-passed-note meeting-hidden">Agenda and Zoom info coming soon.</p>
+
+                    <div id="zoom-details">
                     <a id="zoom-link" 
                        href="#" 
                        class="minutes-link" 
@@ -90,6 +98,7 @@
                         <span id="zoom-passcode" style="font-family:monospace; background:#e9ecef; padding:4px 8px; border-radius:4px;"></span>
                         <button type="button" class="copy-btn" data-copy="zoom-passcode">📋 Copy</button>
                     </p>
+                    </div>
 
                     <div class="meeting-actions">
                         <a id="agenda-link" href="#" class="minutes-link" style="background:#f8d48c; color:#0a2540; text-decoration:none;">
@@ -272,11 +281,20 @@
                 `;
 
                 const agendaLink = document.getElementById('agenda-link');
-                if (next.agendaUrl) agendaLink.href = next.agendaUrl;
-                else agendaLink.classList.add('meeting-hidden');
+                if (next.agendaUrl) {
+                    agendaLink.href = next.agendaUrl;
+                    agendaLink.classList.remove('meeting-hidden');
+                } else {
+                    agendaLink.classList.add('meeting-hidden');
+                    agendaLink.removeAttribute('href');
+                }
 
                 const zoom = next.zoom || {};
                 const zoomLink = document.getElementById('zoom-link');
+                const zoomDetails = document.getElementById('zoom-details');
+                const comingSoon = document.getElementById('meeting-coming-soon');
+                const hasZoom = Boolean(zoom.url || zoom.meetingId || zoom.passcode);
+
                 if (zoom.url) zoomLink.href = zoom.url;
                 else zoomLink.removeAttribute('href');
 
@@ -292,10 +310,26 @@
                     const status = document.getElementById('meeting-status');
                     status.textContent = 'This date has passed. The next meeting will be posted here when it is scheduled.';
                     status.classList.remove('meeting-hidden');
-                    zoomLink.textContent = '🔗 Zoom link on file';
+                    comingSoon.classList.add('meeting-hidden');
+                    if (hasZoom) {
+                        zoomDetails.classList.remove('meeting-hidden');
+                        zoomLink.textContent = '🔗 Zoom link on file';
+                    } else {
+                        zoomDetails.classList.add('meeting-hidden');
+                    }
                     calendarLink.classList.add('meeting-hidden');
                     calendarLink.removeAttribute('href');
                 } else if (parsed) {
+                    if (hasZoom) {
+                        zoomDetails.classList.remove('meeting-hidden');
+                    } else {
+                        zoomDetails.classList.add('meeting-hidden');
+                    }
+                    if (!hasZoom && !next.agendaUrl) {
+                        comingSoon.classList.remove('meeting-hidden');
+                    } else {
+                        comingSoon.classList.add('meeting-hidden');
+                    }
                     const ics = buildMeetingICS(parsed, next.time, next.location, zoom, 'Whidbey Island Horse Council Monthly Meeting');
                     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
                     calendarLink.href = URL.createObjectURL(blob);
