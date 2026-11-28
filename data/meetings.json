@@ -1,14 +1,8 @@
 {
   "nextMeeting": {
-  "date": "Wednesday, November 4, 2026",
-  "time": "6:30 PM",
-  "location": "Race Road Firestation (1164 Race Road)",
-  "agendaUrl": "minutes/agenda.pdf",
-  "zoom": {
-    "url": "https://us06web.zoom.us/j/82957315452?pwd=bTxCIBEZ2gIHFOvbOzd5ZtBDCx3Kb9.1",
-    "meetingId": "829 5731 5452",
-    "passcode": "848829"
-    }
+    "date": "Wednesday, January 6, 2027",
+    "time": "6:30 PM",
+    "location": "Race Road Firestation (1164 Race Road)"
   },
   "pastMeetings": [
     {
