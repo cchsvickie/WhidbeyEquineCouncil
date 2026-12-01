@@ -31,6 +31,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return String(value == null ? '' : value).trim();
   }
 
+  function compareNames(a, b) {
+    return clean(a.name).localeCompare(clean(b.name), undefined, { sensitivity: 'base' });
+  }
+
   function telHref(phone) {
     const raw = clean(phone);
     const digits = raw.replace(/\D/g, '');
@@ -56,6 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!category || category.name === 'All') return true;
     const wanted = new Set((category.services || []).map((name) => clean(name)));
     return servicesOf(record).some((name) => wanted.has(name));
+  }
+
+  function categoriesFor(record) {
+    return categories.filter((category) => inCategory(record, category));
+  }
+
+  function headingId(name) {
+    const slug = clean(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return 'directory-group-' + (slug || 'uncategorized');
   }
 
   function matchesSearch(record, query) {
@@ -112,6 +125,65 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<div class="directory-field"><div class="directory-label">${esc(label)}</div><div class="directory-value">${body}</div></div>`;
   }
 
+  function renderCard(record) {
+    const name = clean(record.name);
+    const badge = isVolunteer(record) ? '<span class="volunteer-badge">Volunteer</span>' : '';
+    const contact = clean(record.contactName);
+    const services = servicesOf(record);
+    const phone = clean(record.phone);
+    const email = clean(record.email);
+    const phoneHref = telHref(phone);
+    const emailHref = mailtoHref(email);
+    const pills = services.length
+      ? `<ul class="service-pills">${services.map((service) => `<li class="service-pill">${esc(service)}</li>`).join('')}</ul>`
+      : '';
+    const contactHtml = contact ? `<p class="contact-name">${esc(contact)}</p>` : '';
+    const phoneHtml = phone
+      ? (phoneHref
+        ? `<a href="${esc(phoneHref)}">${esc(phone)}</a>`
+        : `<span>${esc(phone)}</span>`)
+      : '';
+    const emailHtml = email
+      ? (emailHref
+        ? `<a href="${esc(emailHref)}">${esc(email)}</a>`
+        : `<span>${esc(email)}</span>`)
+      : '';
+    const meta = (phoneHtml || emailHtml)
+      ? `<div class="meta">${phoneHtml}${emailHtml}</div>`
+      : '';
+    const alt = clean(record.alternatePhone);
+    const altHref = telHref(alt);
+    const extras = [
+      labeled('Location', clean(record.islandLocation)),
+      labeled('Alt. phone', alt, altHref),
+      labeled('Service Description', clean(record.otherServiceDescription)),
+      labeled('Notes', clean(record.notes))
+    ].filter(Boolean).join('');
+    const extraHtml = extras ? `<div class="directory-extra">${extras}</div>` : '';
+    return `
+        <article class="directory-card">
+          <div class="directory-title">
+            <h3>${esc(name)}</h3>
+            ${badge}
+          </div>
+          ${contactHtml}
+          ${pills}
+          ${meta}
+          ${extraHtml}
+        </article>`;
+  }
+
+  function groupedForAll(shown) {
+    const groups = [];
+    categories.forEach((category) => {
+      const items = shown.filter((record) => inCategory(record, category)).slice().sort(compareNames);
+      if (items.length) groups.push({ name: category.name, items });
+    });
+    const rest = shown.filter((record) => categoriesFor(record).length === 0).slice().sort(compareNames);
+    if (rest.length) groups.push({ name: 'Uncategorized', items: rest });
+    return groups;
+  }
+
   function renderCards() {
     const query = clean(search.value).toLowerCase();
     const category = activeCategory === 'All'
@@ -130,57 +202,28 @@ document.addEventListener('DOMContentLoaded', () => {
       : 'No listings match that search or category.';
 
     if (!shown.length) {
+      grid.className = 'directory-grid';
       grid.innerHTML = '';
       return;
     }
 
-    grid.innerHTML = shown.map((record) => {
-      const name = clean(record.name);
-      const badge = isVolunteer(record) ? '<span class="volunteer-badge">Volunteer</span>' : '';
-      const contact = clean(record.contactName);
-      const services = servicesOf(record);
-      const phone = clean(record.phone);
-      const email = clean(record.email);
-      const phoneHref = telHref(phone);
-      const emailHref = mailtoHref(email);
-      const pills = services.length
-        ? `<ul class="service-pills">${services.map((service) => `<li class="service-pill">${esc(service)}</li>`).join('')}</ul>`
-        : '';
-      const contactHtml = contact ? `<p class="contact-name">${esc(contact)}</p>` : '';
-      const phoneHtml = phone
-        ? (phoneHref
-          ? `<a href="${esc(phoneHref)}">${esc(phone)}</a>`
-          : `<span>${esc(phone)}</span>`)
-        : '';
-      const emailHtml = email
-        ? (emailHref
-          ? `<a href="${esc(emailHref)}">${esc(email)}</a>`
-          : `<span>${esc(email)}</span>`)
-        : '';
-      const meta = (phoneHtml || emailHtml)
-        ? `<div class="meta">${phoneHtml}${emailHtml}</div>`
-        : '';
-      const alt = clean(record.alternatePhone);
-      const altHref = telHref(alt);
-      const extras = [
-        labeled('Location', clean(record.islandLocation)),
-        labeled('Alt. phone', alt, altHref),
-        labeled('Service Description', clean(record.otherServiceDescription)),
-        labeled('Notes', clean(record.notes))
-      ].filter(Boolean).join('');
-      const extraHtml = extras ? `<div class="directory-extra">${extras}</div>` : '';
-      return `
-        <article class="directory-card">
-          <div class="directory-title">
-            <h3>${esc(name)}</h3>
-            ${badge}
+    if (activeCategory === 'All') {
+      grid.className = 'directory-groups';
+      grid.innerHTML = groupedForAll(shown).map((group) => {
+        const id = headingId(group.name);
+        return `
+        <section class="directory-group" aria-labelledby="${esc(id)}">
+          <h3 class="directory-group-heading" id="${esc(id)}">${esc(group.name)}</h3>
+          <div class="directory-grid">
+            ${group.items.map(renderCard).join('')}
           </div>
-          ${contactHtml}
-          ${pills}
-          ${meta}
-          ${extraHtml}
-        </article>`;
-    }).join('');
+        </section>`;
+      }).join('');
+      return;
+    }
+
+    grid.className = 'directory-grid';
+    grid.innerHTML = shown.map(renderCard).join('');
   }
 
   Promise.all([
@@ -194,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
   ]).then(([directory, categoryFile]) => {
     const rows = directory && Array.isArray(directory.records) ? directory.records : [];
-    records = rows.slice().sort((a, b) => clean(a.name).localeCompare(clean(b.name), undefined, { sensitivity: 'base' }));
+    records = rows.slice().sort(compareNames);
     const list = categoryFile && Array.isArray(categoryFile.categories) ? categoryFile.categories : [];
     categories = list.filter((category) => category && clean(category.name));
     ready = true;
@@ -203,6 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }).catch((error) => {
     console.error('Could not load the directory', error);
     status.textContent = 'The directory could not be loaded. Please try again later.';
+    grid.className = 'directory-grid';
     grid.innerHTML = '';
   });
 

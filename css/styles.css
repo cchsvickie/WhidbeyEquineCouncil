@@ -1946,6 +1946,22 @@ table { max-width: 100%; display: block; overflow-x: auto; }
     color: #854d0e;
 }
 
+.directory-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+.directory-group-heading {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #0a2540;
+    margin: 0 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #f8d48c;
+}
+
 @media (max-width: 768px) {
     .directory-card { padding: 22px; }
     .directory-filters .category-btn {
